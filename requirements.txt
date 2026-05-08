@@ -1,0 +1,14 @@
+flask
+openai
+chromadb
+sentence-transformers
+langchain
+langchain-community
+langchain-text-splitters
+pymupdf
+pytesseract
+pillow
+python-docx
+torch
+transformers
+python-dotenv

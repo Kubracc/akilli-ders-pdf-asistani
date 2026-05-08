@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Akıllı Ders PDF Asistanı</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+<div class="container">
+
+    <!-- SIDEBAR -->
+
+    <div class="sidebar">
+
+        <div class="logo">
+            📚
+        </div>
+
+        <h1>
+            Akıllı Ders <br>
+            PDF Asistanı
+        </h1>
+
+        <p class="subtitle">
+            OCR destekli RAG tabanlı soru-cevap sistemi.
+            Yüklenen PDF ve DOCX dosyalarını analiz eder.
+        </p>
+
+        <button id="processBtn">
+            📄 Dosyaları İşle
+        </button>
+
+        <div class="info-box">
+
+            <h3>⚙️ Sistem Özellikleri</h3>
+
+            <ul>
+                <li>📄 PDF / DOCX okuma</li>
+                <li>🔍 OCR ile metin çıkarma</li>
+                <li>✂️ Chunking işlemi</li>
+                <li>🧠 Embedding modeli</li>
+                <li>🗄️ ChromaDB</li>
+                <li>🤖 GPT-4.1-mini</li>
+            </ul>
+
+        </div>
+
+        <div class="mini-card">
+            Sistem sadece yüklenen ders notlarına göre cevap verir.
+        </div>
+
+    </div>
+
+
+
+    <!-- CHAT -->
+
+    <div class="chat-area">
+
+        <div class="chat-header">
+
+            <h2>💬 Ders Asistanı</h2>
+
+            <div class="status">
+                ● Aktif
+            </div>
+
+        </div>
+
+
+        <div id="chat-box">
+
+            <div class="bot-message">
+                Merhaba 👋 <br><br>
+                Ders notların hakkında soru sorabilirsin.
+            </div>
+
+        </div>
+
+
+
+        <!-- INPUT -->
+
+        <div class="input-area">
+
+            <input
+                type="text"
+                id="question"
+                placeholder="Örneğin: RAG nedir?"
+            >
+
+            <button id="sendBtn">
+                Gönder
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+
+<script>
+
+const chatBox = document.getElementById("chat-box")
+
+
+
+// PDF İŞLE
+
+document.getElementById("processBtn").onclick = async () => {
+
+    const btn = document.getElementById("processBtn")
+
+    btn.innerHTML = "⏳ İşleniyor..."
+    btn.disabled = true
+
+    try {
+
+        const res = await fetch("/process", {
+            method: "POST"
+        })
+
+        const data = await res.json()
+
+        const msg = document.createElement("div")
+
+        msg.className = "bot-message"
+
+        msg.innerHTML = `
+            ✅ ${data.message}
+        `
+
+        chatBox.appendChild(msg)
+
+        chatBox.scrollTop = chatBox.scrollHeight
+
+    }
+
+    catch(error){
+
+        const msg = document.createElement("div")
+
+        msg.className = "bot-message"
+
+        msg.innerHTML = `
+            ❌ Dosyalar işlenirken hata oluştu.
+        `
+
+        chatBox.appendChild(msg)
+    }
+
+    btn.innerHTML = "📄 Dosyaları İşle"
+    btn.disabled = false
+}
+
+
+
+// ENTER İLE GÖNDER
+
+document.getElementById("question").addEventListener("keypress", function(e){
+
+    if(e.key === "Enter"){
+        document.getElementById("sendBtn").click()
+    }
+
+})
+
+
+
+
+// SORU GÖNDER
+
+document.getElementById("sendBtn").onclick = async () => {
+
+    const input = document.getElementById("question")
+
+    const question = input.value.trim()
+
+    if(question === "") return
+
+
+
+    // USER MESSAGE
+
+    const userMsg = document.createElement("div")
+
+    userMsg.className = "user-message"
+
+    userMsg.innerHTML = question
+
+    chatBox.appendChild(userMsg)
+
+    input.value = ""
+
+
+
+    // LOADING
+
+    const loading = document.createElement("div")
+
+    loading.className = "bot-message"
+
+    loading.id = "loading"
+
+    loading.innerHTML = `
+        ⏳ Düşünüyor...
+    `
+
+    chatBox.appendChild(loading)
+
+    chatBox.scrollTop = chatBox.scrollHeight
+
+
+
+    try {
+
+        const res = await fetch("/ask", {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+                question: question
+            })
+
+        })
+
+        const data = await res.json()
+
+        document.getElementById("loading").remove()
+
+
+
+        // BOT MESSAGE
+
+        const botMsg = document.createElement("div")
+
+        botMsg.className = "bot-message"
+
+        botMsg.innerHTML = data.answer
+
+        chatBox.appendChild(botMsg)
+
+        chatBox.scrollTop = chatBox.scrollHeight
+
+    }
+
+    catch(error){
+
+        document.getElementById("loading").remove()
+
+        const errorMsg = document.createElement("div")
+
+        errorMsg.className = "bot-message"
+
+        errorMsg.innerHTML = `
+            ❌ Bir hata oluştu.
+        `
+
+        chatBox.appendChild(errorMsg)
+    }
+}
+
+</script>
+
+</body>
+</html>
